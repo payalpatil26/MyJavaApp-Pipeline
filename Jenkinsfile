@@ -2,54 +2,37 @@ pipeline {
     agent any
 
     environment {
-        // Replace the IMAGE_NAME with your Docker Hub repo (username/repo)
-        IMAGE_NAME = "payalpatil26/myjavaapp
-
-/myjavaapp"
+        IMAGE_NAME = "payalpatil26/myjavaapp"
     }
 
     stages {
-        stage('Checkout') {
+        stage('Clone Repository') {
             steps {
-                // Jenkins will use the repository you configure in the job
-                echo "Checking out source..."
-                checkout scm
+                git 'https://github.com/payalpatil26/MyJavaApp-Pipeline.git'
             }
         }
 
         stage('Build JAR') {
             steps {
-                echo "Building JAR with Maven..."
-                sh 'mvn -B -DskipTests clean package'
+                sh 'mvn clean package'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                echo "Building Docker image..."
-                sh 'docker build -t $IMAGE_NAME:${BUILD_NUMBER} .'
-                sh 'docker tag $IMAGE_NAME:${BUILD_NUMBER} $IMAGE_NAME:latest || true'
+                sh 'docker build -t $IMAGE_NAME .'
             }
         }
 
-        stage('Push to Docker Hub') {
+        stage('Push Docker Image') {
             steps {
-                script {
-                    // Ensure you created Docker Hub credentials in Jenkins with id 'docker-hub-credentials'
-                    withCredentials([usernamePassword(credentialsId: 'docker-hub-credentials', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_PASS')]) {
-                        sh 'echo $DOCKERHUB_PASS | docker login -u $DOCKERHUB_USER --password-stdin'
-                        sh 'docker push $IMAGE_NAME:${BUILD_NUMBER}'
-                        sh 'docker push $IMAGE_NAME:latest'
-                    }
+                withCredentials([string(credentialsId: 'dockerhub-password', variable: 'DOCKER_PASSWORD')]) {
+                    sh '''
+                    echo $DOCKER_PASSWORD | docker login -u payalpatil26 --password-stdin
+                    docker push $IMAGE_NAME
+                    '''
                 }
             }
-        }
-    }
-
-    post {
-        always {
-            echo "Cleaning workspace..."
-            cleanWs()
         }
     }
 }
