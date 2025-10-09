@@ -23,19 +23,19 @@ pipeline {
         }
 
         stage('Push to Docker Hub') {
-            steps {
-                script {
-                    // ✅ Safely use Jenkins credentials here
-                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                        bat """
-                            echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
-                            docker push %DOCKER_IMAGE%:latest
-                        """
-                    }
-                }
+    steps {
+        script {
+            withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', 
+                                              usernameVariable: 'DOCKER_USER', 
+                                              passwordVariable: 'DOCKER_PASS')]) {
+                bat '''
+                docker login -u %DOCKER_USER% -p %DOCKER_PASS%
+                docker push payalpatil26/myjavaapp:latest
+                '''
             }
         }
     }
+}
 
     post {
         success {
