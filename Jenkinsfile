@@ -2,34 +2,47 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = "payalpatil26/myjavaapp"
+        DOCKER_IMAGE = "payalpatil26/myjavaapp"   // ✅ Docker Hub repo name
     }
 
     stages {
-        stage('Build JAR') {
+        stage('Checkout') {
             steps {
-                echo "Building Java Application..."
-                bat 'mvn clean package -DskipTests'
+                // ✅ Checkout from main branch
+                git branch: 'main', url: 'https://github.com/payalpatil26/MyJavaApp-Pipeline.git'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                echo "Building Docker image..."
-                bat 'docker build -t %IMAGE_NAME% .'
+                script {
+                    // ✅ Windows Jenkins agent command
+                    bat 'docker build -t %DOCKER_IMAGE%:latest .'
+                }
             }
         }
 
-        stage('Push Docker Image') {
+        stage('Push to Docker Hub') {
             steps {
-                echo "Pushing Docker image to DockerHub..."
-                withCredentials([string(credentialsId: 'dockerhub-password', variable: 'DOCKER_PASSWORD')]) {
-                    bat '''
-                    echo %DOCKER_PASSWORD% | docker login -u payalpatil26 --password-stdin
-                    docker push %IMAGE_NAME%
-                    '''
+                script {
+                    // ✅ Safely use Jenkins credentials here
+                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                        bat """
+                            echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+                            docker push %DOCKER_IMAGE%:latest
+                        """
+                    }
                 }
             }
+        }
+    }
+
+    post {
+        success {
+            echo '✅ Docker image built and pushed successfully!'
+        }
+        failure {
+            echo '❌ Build failed!'
         }
     }
 }
