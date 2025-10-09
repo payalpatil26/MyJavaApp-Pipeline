@@ -3,7 +3,9 @@ pipeline {
 
     environment {
         // Replace the IMAGE_NAME with your Docker Hub repo (username/repo)
-        IMAGE_NAME = "yourdockerhubusername/myjavaapp"
+        IMAGE_NAME = "payalpatil26/myjavaapp
+
+/myjavaapp"
     }
 
     stages {
